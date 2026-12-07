@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: behavioral-economics
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: TUNNEL
+        value: "off"

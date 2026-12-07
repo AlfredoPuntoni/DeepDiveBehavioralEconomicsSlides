@@ -1,0 +1,26 @@
+{
+  "name": "presentation-maxer",
+  "version": "1.0.0",
+  "description": "A plain slide deck you click through that turns into a 3D game show, a domino chain through a city, and a live phone game.",
+  "scripts": {
+    "start": "node server/index.js",
+    "start:wifi": "TUNNEL=off node server/index.js"
+  },
+  "keywords": [],
+  "author": "MaxeThis",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/bungee": "^5.3.0",
+    "@fontsource/outfit": "^5.3.0",
+    "express": "^5.3.0",
+    "qrcode": "^1.5.4",
+    "three": "^0.187.0",
+    "ws": "^8.23.1"
+  },
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MaxeThis/PresentationMaxer.git"
+  }
+}

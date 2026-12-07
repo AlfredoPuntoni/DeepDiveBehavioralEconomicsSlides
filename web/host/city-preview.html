@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>city preview</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0d0f; color: #cfcfd2; font: 12px/1.4 ui-monospace, Menlo, monospace; }
+  canvas { display: block; }
+  #info { position: fixed; left: 10px; bottom: 8px; background: rgba(0,0,0,.55); padding: 6px 9px; border-radius: 4px; white-space: pre; }
+  #credit { position: fixed; right: 10px; bottom: 8px; color: #8a8a8e; }
+  #views { position: fixed; left: 10px; top: 8px; }
+  #views a { color: #FF8C28; margin-right: 10px; text-decoration: none; }
+  .tag { position: fixed; transform: translate(-50%, -100%); color: #FF8C28; font-weight: 700; text-shadow: 0 0 4px #000, 0 0 2px #000; pointer-events: none; white-space: nowrap; }
+  #err { position: fixed; left: 10px; top: 34px; color: #ff6b6b; white-space: pre-wrap; max-width: 80vw; }
+</style>
+</head>
+<body>
+<div id="views"><a href="?">orbit</a><a href="?view=top">top</a><a href="?view=street">street</a><a href="?view=tower">tower</a><a href="?view=alley">alley</a><a href="?view=park">park</a><a href="?view=school">school</a></div>
+<div id="info">loading</div>
+<div id="credit">Map data © OpenStreetMap contributors</div>
+<div id="err"></div>
+<script type="module">
+// Stand-alone look at web/host/city.js.
+//   ?view=top | street | tower | alley | park | school   fixed cameras, for pictures
+//   ?cam=x,y,z&look=x,y,z&fov=40                                 any other camera
+//   ?route=0 hides the route and the tags, ?shadows=0, ?windows=0, ?detail=<metres>
+//   ?clear=<metres> tries opts.clear: no trees, cars, lamps or signals within that distance of the route
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildCity } from './city.js';
+
+const err = (m) => { document.getElementById('err').textContent += m + '\n'; };
+window.addEventListener('error', (e) => err(e.message + ' ' + (e.filename || '') + ':' + (e.lineno || '')));
+window.addEventListener('unhandledrejection', (e) => err('rejected: ' + (e.reason && e.reason.stack || e.reason)));
+
+const q = new URLSearchParams(location.search), view = q.get('view') || 'orbit';
+const BG = 0x151517, ORANGE = 0xFF8C28;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = q.get('shadows') !== '0'; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NoToneMapping; // as the domino scene has it
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene(); scene.background = new THREE.Color(BG);
+scene.fog = new THREE.FogExp2(BG, view === 'top' ? 0.00012 : 0.0016);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 6000);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x1a1a1e, 1.15));
+const key = new THREE.DirectionalLight(0xfff4ea, 2.6); // one warm key light, low in the south-west
+key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.35;
+scene.add(key, key.target);
+
+const t0 = performance.now();
+let clear, routeXZ = null; window.cleared = 0;
+if (q.get('clear')) { // the route is not known before the city is built, so the first call reads it from the data file
+  const pad = +q.get('clear'); routeXZ = (await (await fetch('./city-data.json')).json()).route;
+  clear = (x, z, rad) => {
+    for (let i = 0; i + 1 < routeXZ.length; i++) {
+      const a = routeXZ[i], b = routeXZ[i + 1], dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+      if (Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < pad + rad) { window.cleared++; return true; }
+    }
+    return false;
+  };
+}
+const city = await buildCity({ shadows: q.get('shadows') !== '0', windows: q.get('windows') !== '0', clear, ...(q.get('detail') ? { detailRadius: +q.get('detail') } : {}) });
+const buildMs = performance.now() - t0;
+scene.add(city.group);
+const { route, landmarks: L, bounds } = city;
+
+// the key light and its shadow box cover the walk
+const mid = new THREE.Vector3((route[0].x + L.tower.x) / 2, 0, (route[0].z + L.tower.z) / 2);
+key.target.position.copy(mid); key.position.set(mid.x - 420, 520, mid.z + 380);
+Object.assign(key.shadow.camera, { left: -560, right: 560, top: 430, bottom: -430, near: 50, far: 1700 }); key.shadow.camera.updateProjectionMatrix();
+
+// the route, the waypoints and the landmark tags
+const marks = new THREE.Group(); scene.add(marks); marks.visible = q.get('route') !== '0';
+{
+  const pos = [], idx = [], hw = 0.7, y = 0.55;
+  for (let i = 0; i + 1 < route.length; i++) {
+    const a = route[i], b = route[i + 1], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l * hw, nz = dx / l * hw, k = pos.length / 3;
+    pos.push(a.x + nx, y, a.z + nz, a.x - nx, y, a.z - nz, b.x - nx, y, b.z - nz, b.x + nx, y, b.z + nz); idx.push(k, k + 2, k + 1, k, k + 3, k + 2);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  const orange = new THREE.MeshBasicMaterial({ color: ORANGE, side: THREE.DoubleSide });
+  marks.add(new THREE.Mesh(g, orange));
+  const dot = new THREE.CylinderGeometry(1.3, 1.3, 0.3, 16);
+  for (const p of route) { const m = new THREE.Mesh(dot, orange); m.position.set(p.x, 0.6, p.z); marks.add(m); }
+  const ring = new THREE.Mesh(new THREE.RingGeometry(L.park.radius - 0.5, L.park.radius, 64), orange); ring.rotation.x = -Math.PI / 2; ring.position.set(L.park.x, 0.5, L.park.z); marks.add(ring);
+}
+const tags = [];
+for (const [name, text] of [['school', 'School of Dentistry'], ['park', 'University Square Park'], ['tower', 'Bromo Seltzer Tower']]) {
+  const el = document.createElement('div'); el.className = 'tag'; el.textContent = text; document.body.appendChild(el);
+  const lm = L[name], h = (lm.height || 12) + 6;
+  tags.push({ el, p: new THREE.Vector3(lm.x, h, lm.z) });
+  if (lm.height) { const pin = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5, 0.4), new THREE.MeshBasicMaterial({ color: ORANGE })); pin.position.set(lm.x, lm.height + 3, lm.z); marks.add(pin); }
+}
+
+// cameras
+const eye = 1.7, T = L.tower, S = L.school;
+const VIEWS = {
+  orbit: { cam: [mid.x - 60, 330, mid.z + 520], look: [mid.x + 10, 10, mid.z - 10], fov: 45 },
+  top: { cam: [(bounds.minX + bounds.maxX) / 2, 2600, (bounds.minZ + bounds.maxZ) / 2 + 1], look: [(bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2], fov: 16.5, up: [0, 0, -1] },
+  street: { cam: [route[0].x + 5, eye, route[0].z + 3.2], look: [route[2].x, 7, route[2].z + 1], fov: 62 },
+  tower: { cam: [T.x - 64, eye, T.z - 32], look: [T.x, 42, T.z], fov: 66 }, // from the car park west of S Eutaw St
+  alley: { cam: [route[11].x - 3, eye, route[11].z - 7], look: [T.x - 8, 30, T.z], fov: 62 }, // south down S Eutaw St to the tower
+  park: { cam: [L.park.x - 75, 34, L.park.z + 70], look: [L.park.x + 10, 3, L.park.z], fov: 50 },
+  school: { cam: [S.door.x + 26, eye + 0.2, S.door.z + 24], look: [S.door.x - 4, 15, S.door.z - 18], fov: 68 },
+};
+const controls = new OrbitControls(camera, renderer.domElement); controls.maxPolarAngle = Math.PI * 0.97; // free to look up from the street
+const num = (s) => s.split(',').map(Number);
+let viewName = view;
+function setView(name, over = {}) { // also callable from the console: setView('tower')
+  const v = { ...(VIEWS[name] || VIEWS.orbit), ...over }; viewName = VIEWS[name] ? name : 'orbit';
+  scene.fog.density = viewName === 'top' ? 0.00012 : 0.0016;
+  camera.fov = v.fov; camera.position.set(...v.cam); camera.updateProjectionMatrix();
+  controls.target.set(...v.look);
+  // the map view looks straight down with north up; the orbit control cannot hold that, so it rests
+  controls.enabled = !v.up; camera.up.set(...(v.up || [0, 1, 0]));
+  if (v.up) camera.lookAt(...v.look); else controls.update();
+}
+setView(view, { ...(q.get('cam') ? { cam: num(q.get('cam')) } : {}), ...(q.get('look') ? { look: num(q.get('look')) } : {}), ...(q.get('fov') ? { fov: +q.get('fov') } : {}) });
+
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+const info = document.getElementById('info'), tmp = new THREE.Vector3();
+let first = true;
+function frame() {
+  if (controls.enabled) controls.update(); renderer.render(scene, camera);
+  const r = renderer.info.render;
+  window.cityStats = { calls: r.calls, triangles: r.triangles, buildings: city.buildings.length, context: city.context.buildings.length, buildMs: Math.round(buildMs), geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures };
+  info.textContent = `view ${viewName}   draw calls ${r.calls}   triangles ${r.triangles.toLocaleString()}\nbuildings with own mesh ${city.buildings.length}, merged ${city.context.buildings.length}   built in ${Math.round(buildMs)} ms`;
+  for (const t of tags) {
+    tmp.copy(t.p).project(camera); const on = marks.visible && tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;
+    t.el.style.display = on ? '' : 'none'; if (on) { t.el.style.left = (tmp.x * 0.5 + 0.5) * innerWidth + 'px'; t.el.style.top = (-tmp.y * 0.5 + 0.5) * innerHeight + 'px'; }
+  }
+  if (first) { first = false; document.title = 'ready'; }
+  requestAnimationFrame(frame);
+}
+Object.assign(window, { city, scene, camera, renderer, controls, THREE, setView, marks });
+frame();
+</script>
+</body>
+</html>

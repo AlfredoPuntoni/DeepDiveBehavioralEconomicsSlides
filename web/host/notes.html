@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presenter notes - Behavioral Economics</title>
+<link rel="stylesheet" href="/fonts.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0d1238; color: #f3f5ff; font-family: 'Outfit', Arial, Helvetica, sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
+  header { display: flex; align-items: center; gap: 24px; padding: 22px 34px; border-bottom: 1px solid #2b3380; }
+  .num { font-weight: 800; font-size: 15px; letter-spacing: .18em; text-transform: uppercase; color: #FF8C28; white-space: nowrap; }
+  h1 { flex: 1; margin: 0; font-size: 28px; line-height: 1.15; font-weight: 800; }
+  .clock { font-variant-numeric: tabular-nums; font-size: 26px; font-weight: 600; color: #9aa3d6; cursor: pointer; white-space: nowrap; }
+  .clock:hover { color: #fff; }
+  main { overflow: auto; padding: 30px 34px; }
+  .notes { margin: 0; padding: 0; list-style: none; font-size: 30px; line-height: 1.4; }
+  .notes li { padding: 0 0 18px 30px; position: relative; }
+  .notes li::before { content: ''; position: absolute; left: 0; top: .55em; width: 12px; height: 12px; border-radius: 3px; background: #FF8C28; transform: rotate(12deg); }
+  .none { font-size: 24px; color: #6b74b8; font-style: italic; }
+  footer { display: flex; align-items: center; gap: 18px; padding: 18px 34px; border-top: 1px solid #2b3380; background: #0a0e2c; }
+  .step { font-size: 16px; color: #9aa3d6; }
+  .next { flex: 1; font-size: 17px; color: #9aa3d6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .next b { color: #f3f5ff; font-weight: 600; }
+  button { font: 800 16px 'Outfit', Arial, sans-serif; color: #fff; background: #1d2563; border: 1px solid #3a44a0; border-radius: 99px; padding: 10px 22px; cursor: pointer; }
+  button:hover { background: #2b3380; }
+  button.go { background: #FF8C28; border-color: #FF8C28; color: #1a1205; }
+  .wait { padding: 60px 34px; font-size: 22px; color: #9aa3d6; }
+</style>
+</head>
+<body>
+<header><span class="num" id="num">Slide</span><h1 id="title">Waiting for the slides…</h1><span class="clock" id="clock" title="Click to restart the timer">00:00</span></header>
+<main id="main"><p class="wait">Keep the slide window open. This view follows it.</p></main>
+<footer><span class="step" id="step"></span><span class="next" id="next"></span><button id="back">◀ Back</button><button class="go" id="fwd">Next ▶</button></footer>
+<script type="module">
+import { parseSlide } from '/host/deck.js';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const text = await fetch('/deck/slides.md', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : ''));
+const slides = text.split(/^---\s*$/m).map(parseSlide).filter((s) => s.blocks.length || s.popups.length);
+const ch = new BroadcastChannel('deck');
+let at = { index: 0, step: 0 };
+function draw() {
+  const s = slides[at.index]; if (!s) return;
+  $('num').textContent = `Slide ${at.index + 1} of ${slides.length}`;
+  $('title').textContent = s.title || '';
+  $('main').innerHTML = s.notes && s.notes.length ? `<ul class="notes">${s.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p class="none">No notes for this slide.</p>';
+  $('step').textContent = s.steps ? `Click ${at.step + 1} of ${s.steps + 1}` : '';
+  const nx = slides[at.index + 1];
+  $('next').innerHTML = nx ? `Next: <b>${esc(nx.title || '')}</b>` : 'Last slide';
+}
+ch.onmessage = (e) => { if (e.data && e.data.type === 'at') { at = e.data; draw(); } };
+ch.postMessage({ type: 'hello' });
+$('fwd').onclick = () => ch.postMessage({ type: 'next' });
+$('back').onclick = () => ch.postMessage({ type: 'back' });
+addEventListener('keydown', (e) => {
+  if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === 'Enter') { e.preventDefault(); ch.postMessage({ type: 'next' }); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'Backspace') { e.preventDefault(); ch.postMessage({ type: 'back' }); }
+});
+let t0 = Date.now();
+$('clock').onclick = () => { t0 = Date.now(); };
+setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $('clock').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }, 500);
+if (slides.length) draw();
+</script>
+</body>
+</html>

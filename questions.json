@@ -1,0 +1,110 @@
+{
+  "title": "Are You Smarter Than an AI?",
+  "teams": {
+    "humans": "Team Human",
+    "ai": "M.O.L.A.R."
+  },
+  "teachers": [
+    "Alfred",
+    "Connor"
+  ],
+  "lines": {
+    "aiIntro": "Machine for Optimal Logic And Reasoning. Perfectly rational. Allegedly.",
+    "humansWin": "Smarter than an AI. For now.",
+    "aiWins": "Thank you for the training data.",
+    "tie": "Human and machine, dead even."
+  },
+  "passMark": 0.5,
+  "defaultSeconds": 20,
+  "defaultReadSeconds": 4,
+  "questions": [
+    {
+      "category": "Prospect Theory",
+      "text": "In what year did Kahneman and Tversky publish \"Prospect Theory: An Analysis of Decision under Risk\"?",
+      "choices": [
+        "1969",
+        "1979",
+        "1985",
+        "2008"
+      ],
+      "answer": 1,
+      "explain": "Published in 1979. People judge outcomes as gains or losses relative to a reference point.",
+      "citation": "Kahneman & Tversky (1979).",
+      "hostLine": "Slide 9 if anyone needs a hint.",
+      "ai": {
+        "seconds": 2,
+        "quip": "Rational agents remember dates."
+      }
+    },
+    {
+      "category": "Mental Accounting",
+      "text": "You lose a $50 concert ticket, and someone else loses $50 cash on the way to the show. Which idea explains why they may react differently?",
+      "choices": [
+        "Nudge",
+        "Mental accounting",
+        "Efficient markets",
+        "Heuristics"
+      ],
+      "answer": 1,
+      "explain": "Both lose $50, but mental categories can make the ticket loss feel like the concert now costs too much.",
+      "citation": "Thaler (1985).",
+      "hostLine": "Same dollars, different accounts.",
+      "ai": {
+        "seconds": 3,
+        "quip": "A dollar is a dollar. Obviously."
+      }
+    },
+    {
+      "category": "Dictator Game",
+      "text": "In the dictator game, what can the recipient do about the split?",
+      "choices": [
+        "Reject it",
+        "Make a counteroffer",
+        "Nothing: the split stands",
+        "Split it again"
+      ],
+      "answer": 2,
+      "explain": "The recipient cannot reject, so giving can't be explained by fear of punishment. That separates it from the ultimatum game.",
+      "citation": "Dictator game, as described in the activity slide.",
+      "hostLine": "You all just played this one.",
+      "ai": {
+        "seconds": 2,
+        "quip": "I kept all ten. Efficiently."
+      }
+    },
+    {
+      "category": "Who's Who",
+      "text": "Which psychologist received the 2002 Nobel Prize in Economic Sciences?",
+      "choices": [
+        "Eugene Fama",
+        "Gerd Gigerenzer",
+        "Daniel Kahneman",
+        "Cass Sunstein"
+      ],
+      "answer": 2,
+      "explain": "Kahneman received the prize in 2002. His collaborator Amos Tversky had died earlier and could not receive it.",
+      "citation": "Nobel Prize in Economic Sciences, 2002.",
+      "hostLine": "",
+      "ai": {
+        "answer": 0,
+        "seconds": 2,
+        "quip": "Fama. Efficient guess. Inefficient result."
+      }
+    },
+    {
+      "category": "Nudge",
+      "text": "Which pair co-authored Nudge (2008)?",
+      "choices": [
+        "Kahneman & Tversky",
+        "Thaler & Sunstein",
+        "Fama & Gigerenzer",
+        "Jevons & Thaler"
+      ],
+      "answer": 1,
+      "explain": "Richard Thaler and Cass Sunstein, Nudge: Improving Decisions About Health, Wealth, and Happiness.",
+      "citation": "Thaler & Sunstein (2008).",
+      "hostLine": "",
+      "ai": {}
+    }
+  ]
+}

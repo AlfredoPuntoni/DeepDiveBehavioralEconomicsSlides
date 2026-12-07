@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#070a1f">
+<title>Are You Smarter Than an AI?</title>
+<link rel="stylesheet" href="/fonts.css">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: 'Outfit', system-ui, sans-serif; color: var(--text);
+    background: radial-gradient(120% 80% at 50% 0%, #1b2370 0%, var(--navy) 45%, var(--ink) 100%) fixed;
+    overscroll-behavior: none; touch-action: manipulation;
+  }
+  #app { min-height: 100dvh; display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); gap: 12px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--dim); min-height: 28px; }
+  header .who { font-weight: 800; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header .pts { font-weight: 800; color: var(--human); white-space: nowrap; }
+  .logo { font-family: 'Bungee', sans-serif; font-size: clamp(22px, 7.4vw, 34px); line-height: 1.02; text-align: center; margin: 4vh 0 2vh; letter-spacing: .5px; }
+  .logo em { font-style: normal; color: var(--ai); text-shadow: 0 0 18px rgba(46,230,255,.6); }
+  main { flex: 1; display: flex; flex-direction: column; gap: 14px; justify-content: center; }
+  .card { background: rgba(21,27,77,.86); border: 1.5px solid var(--line); border-radius: 18px; padding: 18px; }
+  h2 { margin: 0 0 6px; font-size: 22px; font-weight: 800; }
+  p { margin: 0; color: var(--dim); font-size: 16px; line-height: 1.4; }
+  input {
+    width: 100%; font: inherit; font-size: 20px; font-weight: 600; padding: 15px 16px; border-radius: 14px;
+    border: 2px solid var(--line); background: #0a0e2c; color: var(--text); outline: none; margin: 14px 0 12px;
+  }
+  input:focus { border-color: var(--ai); }
+  button.go {
+    width: 100%; font: inherit; font-family: 'Bungee', sans-serif; font-size: 20px; padding: 16px; border: 0; border-radius: 14px;
+    background: var(--human); color: #2a1700; box-shadow: 0 5px 0 #b87400; cursor: pointer;
+  }
+  button.go:active { transform: translateY(3px); box-shadow: 0 2px 0 #b87400; }
+  .cat { font-size: 13px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ai); }
+  .qtext { font-size: clamp(19px, 5.4vw, 26px); font-weight: 800; line-height: 1.22; margin-top: 6px; color: var(--text); }
+  .bar { height: 10px; border-radius: 99px; background: #0a0e2c; overflow: hidden; border: 1px solid var(--line); }
+  .bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--ai), var(--human)); transform-origin: left; }
+  .choices { display: grid; gap: 10px; }
+  .choice {
+    display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; font-size: 18px; font-weight: 700; line-height: 1.2;
+    color: #fff; border: 0; border-radius: 16px; padding: 14px 14px; min-height: 66px; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,.35);
+  }
+  .choice b { font-family: 'Bungee', sans-serif; font-size: 22px; width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 11px; background: rgba(0,0,0,.25); }
+  .choice:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .choice.c0 { background: var(--a); } .choice.c1 { background: var(--b); } .choice.c2 { background: var(--c); color: #2a1700; } .choice.c3 { background: var(--d); color: #022b1a; }
+  .choice.dim { opacity: .28; box-shadow: none; }
+  .choice.mine { outline: 4px solid #fff; outline-offset: 2px; }
+  .choice.right::after { content: '✓'; margin-left: auto; font-size: 26px; font-weight: 800; }
+  .big { text-align: center; }
+  .big .icon { font-size: 68px; line-height: 1; }
+  .big h2 { font-family: 'Bungee', sans-serif; font-size: 30px; margin: 10px 0 6px; }
+  .ok h2 { color: var(--ok); } .no h2 { color: var(--bad); }
+  .row { display: flex; justify-content: space-between; gap: 10px; font-weight: 800; font-size: 17px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .row span:last-child { color: var(--human); }
+  .versus { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; text-align: center; }
+  .versus .side { font-weight: 800; font-size: 14px; letter-spacing: 1px; text-transform: uppercase; }
+  .versus .n { font-family: 'Bungee', sans-serif; font-size: 40px; line-height: 1; }
+  .versus .h .n, .versus .h { color: var(--human); } .versus .r .n, .versus .r { color: var(--ai); }
+  .pulse { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .45; } }
+  .offline { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bad); color: #fff; text-align: center; font-weight: 800; padding: 8px; font-size: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header><span class="who" id="who"></span><span class="pts" id="pts"></span></header>
+  <main id="main"></main>
+</div>
+<div class="offline" id="offline" hidden>Reconnecting…</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+let pid = store.get('stai.pid');
+if (!pid) { pid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); store.set('stai.pid', pid); }
+let name = store.get('stai.name') || '';
+let joined = false, ws, state = null, skew = 0, viewKey = '', tick;
+const LETTERS = ['A', 'B', 'C', 'D'];
+
+function connect() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onopen = () => { $('#offline').hidden = true; if (joined) ws.send(JSON.stringify({ type: 'join', pid, name })); window.Arena?.open(ws); };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (window.Arena?.msg(m)) return; // the Questions game (arena.js)
+    if (m.type === 'state') { state = m.state; skew = state.now - Date.now(); render(); }
+    if (m.type === 'event' && m.event.type === 'reset') { viewKey = ''; }
+  };
+  ws.onclose = () => { $('#offline').hidden = false; window.Arena?.closed(); setTimeout(connect, 1000); };
+}
+function now() { return Date.now() + skew; }
+function join() {
+  const v = $('#name').value.trim();
+  if (!v) { $('#name').focus(); return; }
+  name = v; store.set('stai.name', name); store.set('stai.joined', '1'); joined = true;
+  ws.send(JSON.stringify({ type: 'join', pid, name }));
+}
+function answer(i) {
+  if (!state || state.phase !== 'question' || state.me?.choice != null) return;
+  ws.send(JSON.stringify({ type: 'answer', choice: i }));
+  if (navigator.vibrate) navigator.vibrate(20);
+  state.me.choice = i; viewKey = ''; render();
+}
+
+const logo = `<div class="logo">Are you smarter<br>than an <em>AI?</em></div>`;
+function versus(s) {
+  return `<div class="card versus"><div class="h"><div class="side">${esc(s.teams.humans)}</div><div class="n">${s.score.humans}</div></div><div style="color:var(--dim);font-weight:800">vs</div><div class="r"><div class="side">${esc(s.teams.ai)}</div><div class="n">${s.score.ai}</div></div></div>`;
+}
+function choicesHtml(q, { mine = null, answer = null, locked = false } = {}) {
+  return `<div class="choices">` + q.choices.map((c, i) => {
+    const cls = ['choice', 'c' + i];
+    if (mine === i) cls.push('mine');
+    if (answer != null) { if (answer === i) cls.push('right'); else cls.push('dim'); }
+    else if (locked && mine !== i) cls.push('dim');
+    return `<button class="${cls.join(' ')}" ${locked ? 'disabled' : ''} onclick="answer(${i})"><b>${LETTERS[i]}</b><span>${esc(c)}</span></button>`;
+  }).join('') + `</div>`;
+}
+
+function render() {
+  const s = state; if (!s) return;
+  $('#who').textContent = s.me ? s.me.name : '';
+  $('#pts').textContent = s.me ? s.me.score.toLocaleString() + ' pts' : '';
+  const open = s.question && now() >= s.question.opensAt;
+  const key = [s.phase, s.qIndex, !!s.me, s.me?.choice, open, s.playerCount > 0 && !s.me].join('|');
+  if (key === viewKey) return;
+  viewKey = key; clearInterval(tick);
+  const m = $('#main');
+  if (!s.me) {
+    m.innerHTML = `${logo}<div class="card"><h2>Join the game</h2><p>You play on ${esc(s.teams.humans)}, against the machine.</p>
+      <input id="name" maxlength="16" placeholder="Your name" autocomplete="off" autocapitalize="words" value="${esc(name)}">
+      <button class="go" onclick="join()">I'm in</button></div>`;
+    $('#name').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+    return;
+  }
+  if (s.phase === 'lobby' || s.phase === 'intro') {
+    m.innerHTML = `${logo}<div class="card big"><div class="icon">${s.phase === 'lobby' ? '👀' : '🎬'}</div><h2>${s.phase === 'lobby' ? "You're in!" : 'Here we go'}</h2>
+      <p class="pulse">${s.phase === 'lobby' ? 'Watch the big screen. The game starts soon.' : 'First question coming up…'}</p></div>`;
+    return;
+  }
+  const q = s.question;
+  const head = `<div class="card"><div class="cat">${esc(q.category || `Question ${s.qIndex + 1} of ${s.qTotal}`)}</div><div class="qtext">${esc(q.text)}</div></div>`;
+  if (s.phase === 'question') {
+    if (!open) {
+      m.innerHTML = head + `<div class="card big"><p class="pulse">Get ready…</p></div>`;
+      tick = setInterval(() => { if (now() >= q.opensAt) render(); }, 80);
+      return;
+    }
+    const mine = s.me.choice;
+    m.innerHTML = head + `<div class="bar"><i id="tbar"></i></div>` + choicesHtml(q, { mine, locked: mine != null })
+      + (mine != null ? `<p class="pulse" style="text-align:center">Locked in. Waiting for the others…</p>` : '');
+    const total = q.endsAt - q.opensAt;
+    tick = setInterval(() => { const el = $('#tbar'); if (!el) return; el.style.transform = `scaleX(${Math.max(0, (q.endsAt - now()) / total)})`; }, 60);
+    return;
+  }
+  if (s.phase === 'locked') {
+    m.innerHTML = head + choicesHtml(q, { mine: s.me.choice, locked: true })
+      + `<div class="card big"><h2 style="font-family:Bungee">Time's up</h2><p class="pulse">${s.me.choice == null ? "You didn't answer this one." : 'Watch the big screen for the answer.'}</p></div>`;
+    return;
+  }
+  if (s.phase === 'reveal') {
+    const last = s.me.last || { correct: false, gained: 0, choice: null };
+    const won = s.result?.winner;
+    const roundLine = won === 'humans' ? `${esc(s.teams.humans)} takes the round!` : won === 'ai' ? `${esc(s.teams.ai)} takes the round.` : 'Nobody takes the round.';
+    m.innerHTML = `<div class="card big ${last.correct ? 'ok' : 'no'}"><div class="icon">${last.correct ? '✅' : last.choice == null ? '⏱️' : '❌'}</div>
+      <h2>${last.correct ? 'Correct!' : last.choice == null ? 'No answer' : 'Not quite'}</h2>
+      <p>${last.correct ? '+' + last.gained.toLocaleString() + ' points' : 'Answer: ' + LETTERS[s.answer] + '. ' + esc(q.choices[s.answer])}</p>
+      <div class="row" style="margin-top:14px"><span>Your rank</span><span>${s.me.rank} of ${s.me.of}</span></div>
+      <div class="row"><span>This round</span><span>${roundLine}</span></div></div>` + versus(s);
+    if (navigator.vibrate) navigator.vibrate(last.correct ? [30, 40, 30] : 120);
+    return;
+  }
+  if (s.phase === 'final') {
+    const w = s.final.winner;
+    m.innerHTML = `${logo}<div class="card big ${w === 'humans' ? 'ok' : w === 'ai' ? 'no' : ''}"><div class="icon">${w === 'humans' ? '🏆' : w === 'ai' ? '🤖' : '🤝'}</div>
+      <h2>${w === 'humans' ? 'Humans win!' : w === 'ai' ? 'The AI wins' : "It's a tie"}</h2>
+      <div class="row" style="margin-top:14px"><span>Your score</span><span>${s.me.score.toLocaleString()}</span></div>
+      <div class="row"><span>Your rank</span><span>${s.me.rank} of ${s.me.of}</span></div></div>` + versus(s);
+  }
+}
+joined = !!name && store.get('stai.joined') === '1'; // rejoin after a refresh
+connect();
+window.addEventListener('pagehide', () => { try { ws.close(); } catch {} });
+</script>
+<script type="module" src="/arena.js"></script>
+</body>
+</html>

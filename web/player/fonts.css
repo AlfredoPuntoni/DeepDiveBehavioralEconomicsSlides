@@ -1,0 +1,9 @@
+@font-face { font-family: 'Bungee'; src: url('/fonts/bungee/bungee-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Outfit'; font-weight: 400; src: url('/fonts/outfit/outfit-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Outfit'; font-weight: 600; src: url('/fonts/outfit/outfit-latin-600-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Outfit'; font-weight: 800; src: url('/fonts/outfit/outfit-latin-800-normal.woff2') format('woff2'); font-display: swap; }
+:root {
+  --ink: #070a1f; --navy: #0d1238; --panel: #151b4d; --line: #2b3380;
+  --ai: #2ee6ff; --human: #ffb52e; --hot: #ff3f8e; --ok: #37e08a; --bad: #ff5a5a; --text: #f3f5ff; --dim: #9aa3d6;
+  --a: #ff5d73; --b: #3d8bff; --c: #ffb52e; --d: #2fcf8f;
+}
